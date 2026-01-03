@@ -1,13 +1,11 @@
-<!-- Use this file to provide workspace-specific custom instructions to Copilot. For more details, visit https://code.visualstudio.com/docs/copilot/copilot-customization#_use-a-githubcopilotinstructionsmd-file -->
+# LangGraph A2A Travel Agent Project Instructions
 
-# Semantic Kernel A2A Travel Agent Project Instructions
-
-This is a standalone web application that combines Semantic Kernel AI agents with Google's Agent-to-Agent (A2A) protocol for travel planning services.
+This is a standalone web application that combines robust LangGraph agents with Google's Agent-to-Agent (A2A) protocol for travel planning services.
 
 ## Key Technologies & Frameworks
 
 - **Backend**: FastAPI with Python 3.10+
-- **AI Framework**: Microsoft Semantic Kernel 
+- **AI Framework**: LangGraph (ReAct pattern)
 - **Protocol**: Google's Agent-to-Agent (A2A) protocol
 - **Frontend**: Modern HTML/CSS/JavaScript with real-time chat
 - **Deployment**: Azure App Service with Azure Developer CLI (AZD)
@@ -24,12 +22,25 @@ This is a standalone web application that combines Semantic Kernel AI agents wit
 
 ## Project Structure
 
-- `src/agent/` - Semantic Kernel agent implementation and A2A integration
+- `src/agents/` - LangGraph agent logic and tools
+- `src/a2a/` - A2A protocol integration and server factory
 - `src/api/` - FastAPI REST endpoints for web interface
 - `templates/` - Jinja2 HTML templates
 - `static/` - CSS/JavaScript frontend assets
 - `infra/` - Azure Bicep infrastructure as code
 - `main.py` - FastAPI application entry point
+
+## Application Entry Points
+
+- **Full Application (Web + Agent)**: Run `python main.py`
+  - Starts FastAPI server on port 8000 (default)
+  - Serves frontend UI at `http://localhost:8000/`
+  - Mounts agent A2A endpoints at `/a2a`
+  - **Use this for local development with the UI**
+
+- **Agent Backend Only**: Run `python -m src`
+  - Starts only the A2A agent server (default port 10000)
+  - Useful for headless operation or distributed deployment
 
 ## A2A Protocol Implementation
 
@@ -39,13 +50,15 @@ This is a standalone web application that combines Semantic Kernel AI agents wit
 - Session management for conversation context
 - Full compliance with A2A specification
 
-## Semantic Kernel Integration
+## LangGraph Integration
 
-- ChatCompletionAgent for main travel manager
-- Plugin architecture for currency and activity planning
-- Function calling for external API integration (Frankfurter API)
-- Response formatting with structured outputs
-- Conversation history management
+- **TravelAgent**: ReAct agent using `create_react_agent`
+- **Streaming**: Supports streaming of intermediate steps ("Looking up information...")
+- **Tools**: Integrated currency exchange and travel planning tools
+- **Persistence**: Uses `MemorySaver` for conversation checkpointing
+- **Structure**:
+    - `src/agents/travel_agent.py`: Agent definition and graph setup
+    - `src/a2a/executor.py`: A2A Wrapper for the LangGraph agent
 
 ## Development Guidelines
 

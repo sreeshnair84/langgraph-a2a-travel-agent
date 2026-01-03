@@ -10,11 +10,11 @@ from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse
 from dotenv import load_dotenv
 
-from src.api.chat import router as chat_router
-from src.agent.a2a_server import A2AServer
-
-# Load environment variables
+# Load environment variables first
 load_dotenv()
+
+from src.api.chat import router as chat_router
+from src.a2a.factory import create_a2a_app
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -22,25 +22,28 @@ logger = logging.getLogger(__name__)
 
 # Global variables for cleanup
 httpx_client: httpx.AsyncClient = None
-a2a_server: A2AServer = None
+a2a_app = None
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Manage application lifespan"""
-    global httpx_client, a2a_server
+    global httpx_client, a2a_app
     
     # Startup
-    logger.info("Starting Semantic Kernel Travel Agent with A2A integration...")
+    logger.info("Starting LangGraph Travel Agent with A2A integration...")
     httpx_client = httpx.AsyncClient(timeout=30)
     
     # Initialize A2A server
     host = os.getenv("HOST", "0.0.0.0")
     port = int(os.getenv("PORT", 8000))
-    a2a_server = A2AServer(httpx_client, host=host, port=port)
+    
+    # Create the A2A app using the shared factory
+    a2a_app = create_a2a_app(host, port)
     
     # Mount A2A endpoints to the main app
-    app.mount("/a2a", a2a_server.get_starlette_app(), name="a2a")
+    # Note: create_a2a_app returns a Starlette app wrapper, we need to build it to get the ASGI app
+    app.mount("/a2a", a2a_app.build(), name="a2a")
     
     logger.info(
         f"A2A server mounted at /a2a - Agent Card available at "
@@ -50,16 +53,16 @@ async def lifespan(app: FastAPI):
     yield
     
     # Shutdown
-    logger.info("Shutting down Semantic Kernel Travel Agent...")
+    logger.info("Shutting down LangGraph Travel Agent...")
     if httpx_client:
         await httpx_client.aclose()
 
 
 # Create FastAPI app
 app = FastAPI(
-    title="Semantic Kernel Travel Agent",
+    title="LangGraph Travel Agent",
     description=(
-        "A standalone web application for Semantic Kernel A2A Travel Agent"
+        "A standalone web application for LangGraph A2A Travel Agent"
     ),
     version="1.0.0",
     lifespan=lifespan
@@ -86,14 +89,14 @@ async def read_root(request: Request):
 @app.get("/health")
 async def health_check():
     """Health check endpoint for Azure App Service"""
-    return {"status": "healthy", "service": "semantic-kernel-travel-agent"}
+    return {"status": "healthy", "service": "langgraph-travel-agent"}
 
 
 @app.get("/agent-card")
 async def get_agent_card():
     """Expose the A2A Agent Card for discovery"""
-    if a2a_server:
-        return a2a_server._get_agent_card()
+    if a2a_app:
+        return a2a_app._agent_card
     return {"error": "A2A server not initialized"}
 
 

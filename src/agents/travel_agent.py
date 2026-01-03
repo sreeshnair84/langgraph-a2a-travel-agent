@@ -77,7 +77,7 @@ class TravelAgent:
             tools=self.tools,
             checkpointer=memory,
             prompt=self.SYSTEM_INSTRUCTION,
-            response_format=(self.FORMAT_INSTRUCTION, ResponseFormat),
+            # response_format=(self.FORMAT_INSTRUCTION, ResponseFormat), # TEMPORARILY DISABLED FOR COHERE DEBUGGING
         )
 
     async def stream(self, query: str, context_id: str) -> AsyncIterable[dict[str, Any]]:
@@ -123,7 +123,7 @@ class TravelAgent:
         yield self.get_agent_response(config)
 
     def get_agent_response(self, config: dict) -> dict[str, Any]:
-        """Extract structured response from agent state.
+        """Extract response from agent state.
         
         Args:
             config: LangGraph configuration with thread_id
@@ -154,7 +154,16 @@ class TravelAgent:
                     'content': structured_response.message,
                 }
 
-        # Default fallback response
+        # Fallback to last message content if no structured response
+        messages = current_state.values.get('messages', [])
+        if messages and isinstance(messages[-1], AIMessage):
+            return {
+                'is_task_complete': True,
+                'require_user_input': False,
+                'content': messages[-1].content,
+            }
+
+        # Default error response
         return {
             'is_task_complete': False,
             'require_user_input': True,

@@ -1,0 +1,18 @@
+{
+    "jsonrpc": "2.0",
+    "method": "message/send",
+    "params": {
+        "message": {
+            "kind": "message",
+            "messageId": "test-msg-001",
+            "parts": [
+                {
+                    "kind": "text",
+                    "text": "What is 100 USD in EUR?"
+                }
+            ],
+            "role": "user"
+        }
+    },
+    "id": "1"
+}

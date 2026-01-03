@@ -12,7 +12,14 @@ from typing import Any
 
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain_openai import AzureChatOpenAI, ChatOpenAI
+from langchain_openai import AzureChatOpenAI
+
+try:
+    from langchain_cohere import ChatCohere
+    COHERE_AVAILABLE = True
+except ImportError:
+    COHERE_AVAILABLE = False
+    ChatCohere = None
 
 
 def get_llm_model() -> BaseChatModel:
@@ -24,7 +31,7 @@ def get_llm_model() -> BaseChatModel:
     Raises:
         ValueError: If MODEL_SOURCE is invalid or required env vars are missing
     """
-    model_source = os.getenv('MODEL_SOURCE', 'google').lower()
+    model_source = os.getenv('MODEL_SOURCE', 'cohere').lower()
     
     if model_source == 'google':
         return _get_google_gemini_model()
@@ -52,36 +59,42 @@ def _get_google_gemini_model() -> ChatGoogleGenerativeAI:
     if not api_key:
         raise ValueError("GOOGLE_API_KEY environment variable is required")
     
-    model_name = os.getenv('GOOGLE_MODEL', 'gemini-2.0-flash-exp')
+    model_name = os.getenv('GOOGLE_MODEL', 'gemini-2.5-flash-lite')
     
     return ChatGoogleGenerativeAI(
         model=model_name,
         google_api_key=api_key,
-        temperature=0
+        temperature=0,
+        max_retries=5
     )
 
 
-def _get_cohere_model() -> ChatOpenAI:
-    """Get Cohere model via OpenAI-compatible API.
+def _get_cohere_model() -> BaseChatModel:
+    """Get Cohere model using native LangChain integration.
     
     Returns:
-        ChatOpenAI: Configured Cohere model
+        ChatCohere: Configured Cohere model
         
     Raises:
-        ValueError: If COHERE_API_KEY is not set
+        ValueError: If COHERE_API_KEY is not set or langchain-cohere not installed
     """
+    if not COHERE_AVAILABLE:
+        raise ValueError(
+            "langchain-cohere package is required for Cohere support. "
+            "Install it with: pip install langchain-cohere"
+        )
+    
     api_key = os.getenv('COHERE_API_KEY')
     if not api_key:
         raise ValueError("COHERE_API_KEY environment variable is required")
     
-    model_name = os.getenv('COHERE_MODEL', 'command-a-03-2025')
-    base_url = os.getenv('COHERE_BASE_URL', 'https://api.cohere.ai/v1')
+    model_name = os.getenv('COHERE_MODEL', 'command-r-plus')
     
-    return ChatOpenAI(
+    return ChatCohere(
         model=model_name,
-        openai_api_key=api_key,
-        openai_api_base=base_url,
-        temperature=0
+        cohere_api_key=api_key,
+        temperature=0,
+        max_retries=5
     )
 
 

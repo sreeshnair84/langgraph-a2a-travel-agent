@@ -1,19 +1,19 @@
 import uuid
 import logging
-from typing import Dict
+from typing import Dict, Any
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-from src.agent.travel_agent import SemanticKernelTravelAgent
+from src.agents.travel_agent import TravelAgent
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 
 # In-memory session store (in production, use Redis or database)
-travel_agent = SemanticKernelTravelAgent()
+travel_agent = TravelAgent()
 active_sessions: Dict[str, str] = {}
 
 
@@ -33,7 +33,10 @@ class ChatResponse(BaseModel):
 
 @router.post("/message", response_model=ChatResponse)
 async def send_message(chat_message: ChatMessage):
-    """Send a message to the travel agent and get a response"""
+    """Send a message to the travel agent and get a response
+    
+    Note: The LangGraph agent is streaming-first, so checking for the final response.
+    """
     try:
         # Generate session ID if not provided
         session_id = chat_message.session_id or str(uuid.uuid4())
@@ -41,15 +44,26 @@ async def send_message(chat_message: ChatMessage):
         # Store session
         active_sessions[session_id] = session_id
         
-        # Get response from agent
-        response = await travel_agent.invoke(chat_message.message, session_id)
+        # Consume the stream to get the final response
+        last_response: Dict[str, Any] = None
         
-        return ChatResponse(
-            response=response.get('content', 'No response available'),
-            session_id=session_id,
-            is_complete=response.get('is_task_complete', False),
-            requires_input=response.get('require_user_input', True)
-        )
+        async for response_chunk in travel_agent.stream(chat_message.message, session_id):
+            last_response = response_chunk
+        
+        if last_response:
+             return ChatResponse(
+                response=last_response.get('content', 'No response available'),
+                session_id=session_id,
+                is_complete=last_response.get('is_task_complete', False),
+                requires_input=last_response.get('require_user_input', True)
+            )
+        else:
+             return ChatResponse(
+                response="No response from agent",
+                session_id=session_id,
+                is_complete=True,
+                requires_input=False
+            )
         
     except Exception as e:
         logger.error(f"Error processing chat message: {e}")
@@ -69,6 +83,7 @@ async def stream_message(chat_message: ChatMessage):
         async def generate_response():
             """Generate streaming response"""
             try:
+                # Use the same session_id as context_id for the agent
                 async for partial in travel_agent.stream(
                     chat_message.message, session_id
                 ):
@@ -84,23 +99,25 @@ async def stream_message(chat_message: ChatMessage):
                         "requires_input": requires_input
                     }
                     
-                    yield f"data: {response_data}\n\n"
+                    # Ensure JSON serialization for SSE data
+                    import json
+                    yield f"data: {json.dumps(response_data)}\n\n"
                     
-                    if is_complete:
+                    if is_complete or requires_input:
                         break
                         
             except Exception as e:
                 logger.error(f"Error in streaming response: {e}")
-                yield f"data: {{\"error\": \"{str(e)}\"}}\n\n"
+                import json
+                yield f"data: {json.dumps({'error': str(e)})}\n\n"
         
         return StreamingResponse(
             generate_response(),
-            media_type="text/plain",
+            media_type="text/event-stream",
             headers={
                 "Cache-Control": "no-cache",
                 "Connection": "keep-alive",
-                "Access-Control-Allow-Origin": "*",
-                "Access-Control-Allow-Headers": "*"
+                "X-Accel-Buffering": "no"
             }
         )
         
