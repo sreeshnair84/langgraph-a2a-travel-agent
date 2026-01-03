@@ -86,14 +86,25 @@ module web './core/host/appservice.bicep' = {
     tags: union(tags, { 'azd-service-name': 'web' })
     appServicePlanId: appServicePlan.outputs.id
     runtimeName: 'python'
-    runtimeVersion: '3.11'
+    runtimeVersion: '3.12'
     appSettings: {
+      // LLM Provider Configuration
+      MODEL_SOURCE: 'azure_openai'
+      
+      // Azure OpenAI Configuration (for managed identity)
       AZURE_OPENAI_ENDPOINT: openAi.outputs.endpoint
       AZURE_OPENAI_DEPLOYMENT_NAME: openAiDeploymentName
       AZURE_OPENAI_API_VERSION: '2025-01-01-preview'
-      WEBSITES_PORT: '8000'
+      
+      // Server Configuration
+      PORT: '10000'
+      WEBSITES_PORT: '10000'
+      
+      // Build Configuration
       SCM_DO_BUILD_DURING_DEPLOYMENT: 'true'
       ENABLE_ORYX_BUILD: 'true'
+      
+      // App Configuration
       DEBUG: 'false'
     }
   }

@@ -25,7 +25,7 @@ resource appService 'Microsoft.Web/sites@2022-03-01' = {
       ftpsState: 'FtpsOnly'
       minTlsVersion: '1.2'
       pythonVersion: ''
-      appCommandLine: 'python -m uvicorn main:app --host 0.0.0.0 --port 8000'
+      appCommandLine: 'python -m src --host 0.0.0.0 --port $PORT'
       appSettings: [for item in items(appSettings): {
         name: item.key
         value: item.value

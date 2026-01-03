@@ -1,346 +1,316 @@
-# Semantic Kernel A2A Travel Agent
+# LangGraph Travel Agent with A2A Protocol
 
-> **🔄 Adapted from Microsoft Sources**  
-> This sample was adapted from the [Microsoft DevBlogs Semantic Kernel A2A Integration article](https://devblogs.microsoft.com/foundry/semantic-kernel-a2a-integration/) and the [A2A Samples repository](https://github.com/a2aproject/a2a-samples/tree/main/samples/python/agents/semantickernel) to run as a single standalone web application on Azure App Service with a modern web interface.
+An AI-powered travel planning assistant built with **LangGraph** and the **official A2A (Agent-to-Agent) Protocol SDK**. This agent provides currency exchange information and personalized travel itineraries using modern agentic AI patterns.
 
-A standalone web application that combines Semantic Kernel AI agents with Google's Agent-to-Agent (A2A) protocol to provide comprehensive travel planning services. This application features a modern web interface and is designed for deployment on Azure App Service.
+[![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
+[![LangGraph](https://img.shields.io/badge/LangGraph-0.3.18+-green.svg)](https://langchain-ai.github.io/langgraph/)
+[![A2A Protocol](https://img.shields.io/badge/A2A-0.3.0+-orange.svg)](https://a2a-protocol.org/)
 
-## Features
+## 🌟 Features
 
-### 🤖 AI-Powered Travel Assistant
-- **Currency Exchange**: Real-time exchange rates using the Frankfurter API
-- **Trip Planning**: Personalized itinerary creation and recommendations
-- **Activity Suggestions**: Curated local activities and attractions
-- **Dining Recommendations**: Restaurant suggestions based on budget and preferences
+- **🤖 LangGraph ReAct Agent**: Intelligent reasoning and tool usage with conversation memory
+- **💱 Real-time Currency Exchange**: Live rates via Frankfurter API
+- **✈️ Travel Planning**: Personalized itineraries and activity recommendations
+- **🔄 A2A Protocol**: Standardized agent-to-agent communication
+- **📡 Streaming Support**: Real-time response updates
+- **💬 Multi-turn Conversations**: Context-aware dialogue with MemorySaver
+- **🔐 Azure Integration**: Managed identity support for Azure OpenAI
+- **🎯 Multiple LLM Providers**: Google Gemini, Cohere, or Azure OpenAI
 
-### 🌐 Modern Web Interface
-- **Responsive Design**: Works seamlessly on desktop and mobile devices
-- **Real-time Chat**: Interactive chat interface with typing indicators
-- **Streaming Responses**: Live streaming of AI responses for better UX
-- **Session Management**: Maintains conversation context across interactions
-
-### 🔗 A2A Protocol Integration
-- **Agent Discovery**: Advertises capabilities through structured Agent Cards
-- **Task Coordination**: Supports multi-agent task delegation and coordination
-- **Streaming Support**: Full streaming capabilities for real-time interactions
-- **Protocol Compliance**: Fully compliant with Google's A2A specification
-
-### ☁️ Azure-Ready Deployment
-- **App Service Optimized**: Configured for Azure App Service deployment
-- **Azure Developer CLI**: Complete AZD template for easy deployment
-- **Environment Management**: Secure handling of API keys and configuration
-- **Monitoring**: Application Insights integration for observability
-
-## Architecture
+## 🏗️ Architecture
 
 ```
-┌─────────────────┐    ┌──────────────────┐    ┌─────────────────┐
-│   Web Browser   │───▶│   FastAPI App    │───▶│ Semantic Kernel │
-│                 │    │                  │    │   Travel Agent  │
-│ - Modern UI     │    │ - REST API       │    │                 │
-│ - Chat Interface│    │ - A2A Protocol   │    │ - Currency API  │
-│ - Responsive    │    │ - Session Mgmt   │    │ - Activity Plan │
-└─────────────────┘    └──────────────────┘    └─────────────────┘
-                                │
-                                ▼
-                       ┌──────────────────┐
-                       │   A2A Protocol   │
-                       │                  │
-                       │ - Agent Cards    │
-                       │ - Task Streaming │
-                       │ - Multi-Agent    │
-                       └──────────────────┘
+A2AStarletteApplication
+ └── DefaultRequestHandler (A2A SDK)
+     └── TravelAgentExecutor
+         └── LangGraph ReAct Agent
+             ├── get_exchange_rate tool
+             └── LLM (Gemini/Cohere/Azure OpenAI)
 ```
 
-## Example Scenario
+**Key Components**:
+- **LangGraph**: Orchestration with `create_react_agent` (no custom state graphs needed)
+- **LangChain**: Direct LLM integration (ChatGoogleGenerativeAI, ChatOpenAI, AzureChatOpenAI)
+- **A2A SDK**: Official protocol implementation (A2AStarletteApplication, DefaultRequestHandler, TaskUpdater)
+- **MemorySaver**: Built-in conversation checkpointing
 
-This implementation demonstrates a practical travel planning scenario using Semantic Kernel with A2A protocol integration:
-
-### 🎯 **User Journey**
-Imagine a user wants a budget-friendly trip plan with currency conversion:
-
-1. **User Request**: "I am traveling to Seoul, South Korea for 2 days. I have a budget of $100 USD a day. How much is that in South Korean Won? What sort of things can I do and eat?"
-
-2. **TravelManager Analysis**: The main agent receives the request and detects both currency and activity planning needs
-
-3. **Multi-Agent Delegation**: 
-   - **CurrencyExchangeAgent** is invoked to fetch live USD→KRW rates from Frankfurter API
-   - **ActivityPlannerAgent** generates budget-friendly activity and dining recommendations
-
-4. **Response Compilation**: The TravelManager combines results from both specialized agents
-
-5. **Structured Output**: User receives a complete response with:
-   - Current exchange rate ($100 USD = ~130,000 KRW)
-   - Daily budget breakdown in Korean Won
-   - Recommended activities within budget
-   - Restaurant suggestions with price ranges
-
-### 🔄 **Integration Flow**
-![Semantic Kernel + A2A Integration](https://devblogs.microsoft.com/foundry/wp-content/uploads/sites/89/2025/04/1_mermaid_a2a.png)
-
-*Source: [Microsoft DevBlogs - Semantic Kernel A2A Integration](https://devblogs.microsoft.com/foundry/semantic-kernel-a2a-integration/)*
-
-### 🤝 **A2A Protocol Benefits**
-- **Agent Discovery**: Other A2A agents can discover and delegate travel tasks to your agent
-- **Task Coordination**: Seamless handoffs between specialized agents across different platforms
-- **Streaming Support**: Real-time progress updates during complex multi-agent workflows
-- **Cross-Cloud Compatibility**: Works with any A2A-compliant agent regardless of hosting platform
-
-## Quick Start
+## 🚀 Quick Start
 
 ### Prerequisites
 
-- Python 3.10 or higher
-- Azure CLI (for deployment)
-- Azure Developer CLI (azd)
-- **For local development**: Your own OpenAI or Azure OpenAI resource with API access
-- **For Azure deployment**: OpenAI resource is automatically created when deploying with `azd`
+- Python 3.12 or higher
+- API key for one of:
+  - Google Gemini (recommended for testing)
+  - Cohere
+  - Azure OpenAI
 
 ### Local Development
 
-1. **Clone and setup**:
+1. **Clone the repository**:
    ```bash
-   git clone <repository-url>
-   cd semantic-kernel-travel-agent
-   python -m venv .venv
-   source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+   git clone https://github.com/sreeshnair84/langgraph-travel-agent.git
+   cd langgraph-travel-agent
+   ```
+
+2. **Install dependencies**:
+   ```bash
    pip install -r requirements.txt
    ```
 
-2. **Configure environment**:
+3. **Configure environment**:
    ```bash
    cp .env.example .env
-   # Edit .env with your configuration
+   # Edit .env with your API key
    ```
 
-3. **Authenticate with Azure** (for Azure OpenAI without API key):
+   For Google Gemini (default):
+   ```env
+   MODEL_SOURCE=google
+   GOOGLE_API_KEY=your_api_key_here
+   ```
+
+   For Cohere:
+   ```env
+   MODEL_SOURCE=cohere
+   COHERE_API_KEY=your_api_key_here
+   ```
+
+   For Azure OpenAI:
+   ```env
+   MODEL_SOURCE=azure_openai
+   AZURE_OPENAI_ENDPOINT=https://your-resource.openai.azure.com
+   AZURE_OPENAI_DEPLOYMENT_NAME=gpt-4o
+   AZURE_OPENAI_API_KEY=your_api_key_here
+   ```
+
+4. **Run the agent**:
    ```bash
-   az login
+   # Default (port 10000)
+   python -m src
+
+   # Custom host/port
+   python -m src --host 0.0.0.0 --port 8080
    ```
 
-4. **Run the application**:
+5. **Access the agent**:
+   - Agent Card: `http://localhost:10000/`
+   - A2A endpoints are automatically available
+
+### Testing the Agent
+
+**Simple currency query**:
+```bash
+curl -X POST http://localhost:10000 \
+  -H "Content-Type: application/json" \
+  -d '{
+    "jsonrpc": "2.0",
+    "method": "message/send",
+    "params": {
+      "message": {
+        "kind": "message",
+        "parts": [{"kind": "text", "text": "What is 100 USD in EUR?"}],
+        "role": "user"
+      }
+    },
+    "id": "1"
+  }'
+```
+
+**Multi-turn conversation**:
+```bash
+# First message
+curl -X POST http://localhost:10000 \
+  -H "Content-Type: application/json" \
+  -d '{
+    "jsonrpc": "2.0",
+    "method": "message/send",
+    "params": {
+      "message": {
+        "kind": "message",
+        "parts": [{"kind": "text", "text": "Plan a 3-day trip to Paris"}],
+        "role": "user"
+      }
+    },
+    "id": "1"
+  }'
+
+# Follow-up (use contextId from previous response)
+curl -X POST http://localhost:10000 \
+  -H "Content-Type: application/json" \
+  -d '{
+    "jsonrpc": "2.0",
+    "method": "message/send",
+    "params": {
+      "message": {
+        "kind": "message",
+        "contextId": "<context-id-from-response>",
+        "parts": [{"kind": "text", "text": "What about currency exchange?"}],
+        "role": "user"
+      }
+    },
+    "id": "2"
+  }'
+```
+
+## ☁️ Azure Deployment
+
+### Deploy with Azure Developer CLI
+
+1. **Install Azure Developer CLI**:
    ```bash
-   uvicorn main:app --reload --host 0.0.0.0 --port 8000
+   # Windows
+   winget install microsoft.azd
+
+   # macOS
+   brew install azure-dev
    ```
 
-5. **Open your browser** to `http://localhost:8000`
+2. **Login to Azure**:
+   ```bash
+   azd auth login
+   ```
 
-### Azure Deployment
-
-**✅ Ready to Deploy**: This application includes a complete Azure Developer CLI (AZD) template for one-command deployment.
-
-1. **Authenticate with Azure Developer CLI**:
-    ```bash
-    azd auth login
-    ```
-
-2. **Initialize and deploy**:
+3. **Deploy**:
    ```bash
    azd up
    ```
 
-3. **Configure API key** (optional for local development):
-   - For **Azure deployment**: Authentication uses managed identity automatically (no manual configuration needed)
-   - For **local development**: Optionally add `AZURE_OPENAI_API_KEY` to your local `.env` file
-   - If no API key is provided locally, Azure CLI credentials will be used for authentication
+   This will:
+   - Create Azure resources (App Service, Azure OpenAI)
+   - Deploy the application
+   - Configure managed identity
+   - Set up environment variables
 
-4. **Access your deployed application**:
-   - The AZD template will output your application URL
-   - Example: `https://appweb-xxxxxxxxx.azurewebsites.net`
+### Manual Deployment
 
-**What gets deployed**:
-- ✅ Azure App Service Plan (P0V3 for production readiness)
-- ✅ Azure App Service with Python 3.11 runtime and managed identity
-- ✅ Azure OpenAI resource with `gpt-4.1-mini` model
-- ✅ Role assignment for secure managed identity authentication
-- ✅ All necessary environment variables pre-configured
-- ✅ Automatic build and deployment from source code
+See [infra/README.md](infra/README.md) for detailed Bicep deployment instructions.
 
-## Implementation Details
+## 📁 Project Structure
 
-### 🧠 Semantic Kernel Multi-Agent Architecture
+```
+langgraph-travel-agent/
+├── src/
+│   ├── __main__.py              # Application entry point (A2AStarletteApplication)
+│   ├── llm/
+│   │   └── provider.py          # LLM provider abstraction (Gemini/Cohere/Azure)
+│   ├── agents/
+│   │   └── travel_agent.py      # LangGraph ReAct agent
+│   ├── tools/
+│   │   └── currency.py          # Currency exchange tool (@tool decorator)
+│   └── a2a/
+│       └── executor.py          # A2A protocol executor (TaskUpdater)
+├── infra/                       # Azure Bicep infrastructure
+├── static/                      # Web UI assets (optional)
+├── templates/                   # Web UI templates (optional)
+├── requirements.txt             # Python dependencies
+├── pyproject.toml              # Project metadata
+└── .env.example                # Environment configuration template
+```
 
-The application uses a sophisticated multi-agent architecture powered by Semantic Kernel:
-
-- **TravelManagerAgent**: Main orchestrator that analyzes requests and delegates to specialized agents
-- **CurrencyExchangeAgent**: Handles all currency-related queries with live Frankfurter API integration
-- **ActivityPlannerAgent**: Creates detailed travel itineraries and activity recommendations
-
-### 🔄 **How A2A Integration Works**
-
-- **Task Routing and Delegation**: The TravelManager dynamically routes tasks to specialized agents, which are configured as plugins within the TravelManager itself. Leveraging context awareness and automatic function calling, the underlying model intelligently determines the most suitable agent to handle each request.
-
-- **Agent Discovery**: Agents advertise their capabilities through a structured "Agent Card," enabling client agents to efficiently identify and select the most suitable agent for a given task, facilitating seamless communication through the A2A protocol.
-
-- **Conversational Memory**: Semantic Kernel maintains context using its chat history across multi-turn interactions, providing a seamless user experience. Session history is maintained throughout the conversation flow.
-
-### 🔧 Technical Stack
-
-- **Framework**: FastAPI with async/await support
-- **AI Engine**: Microsoft Semantic Kernel with Azure OpenAI/OpenAI integration
-- **Protocol**: Google's Agent-to-Agent (A2A) for multi-agent coordination
-- **Database**: SQLite with A2A SDK for task persistence
-- **Frontend**: Modern HTML5/CSS3/JavaScript with real-time chat
-- **Deployment**: Azure App Service with Bicep infrastructure as code
-
-### 🌟 Key Features
-
-- **Real-time Currency Conversion**: Live exchange rates via Frankfurter API
-- **Function Calling**: Semantic Kernel plugins for external API integration
-- **Streaming Responses**: Progressive response delivery for better UX
-- **Session Management**: Persistent conversation history across interactions
-- **Error Handling**: Graceful degradation with comprehensive error recovery
-
-## Configuration
+## 🔧 Configuration
 
 ### Environment Variables
 
-| Variable | Description | Required |
-|----------|-------------|----------|
-| `AZURE_OPENAI_ENDPOINT` | Azure OpenAI service endpoint | Yes (if using Azure OpenAI) |
-| `AZURE_OPENAI_API_KEY` | Azure OpenAI API key | No (uses managed identity in Azure, optional for local dev) |
-| `AZURE_OPENAI_DEPLOYMENT_NAME` | Azure OpenAI deployment name | Yes (if using Azure OpenAI) |
-| `AZURE_OPENAI_API_VERSION` | Azure OpenAI API version | Yes (if using Azure OpenAI) |
-| `OPENAI_API_KEY` | OpenAI API key | Yes (if using OpenAI) |
-| `OPENAI_MODEL_ID` | OpenAI model ID (e.g., gpt-4) | Yes (if using OpenAI) |
-| `HOST` | Application host (default: 0.0.0.0) | No |
-| `PORT` | Application port (default: 8000) | No |
-| `DEBUG` | Enable debug mode (default: false) | No |
+| Variable | Description | Required | Default |
+|----------|-------------|----------|---------|
+| `MODEL_SOURCE` | LLM provider (`google`, `cohere`, `azure_openai`) | No | `google` |
+| `GOOGLE_API_KEY` | Google Gemini API key | If using Gemini | - |
+| `COHERE_API_KEY` | Cohere API key | If using Cohere | - |
+| `AZURE_OPENAI_ENDPOINT` | Azure OpenAI endpoint | If using Azure | - |
+| `AZURE_OPENAI_DEPLOYMENT_NAME` | Azure OpenAI deployment | If using Azure | - |
+| `AZURE_OPENAI_API_KEY` | Azure OpenAI API key (optional with managed identity) | No | - |
+| `HOST` | Server host | No | `0.0.0.0` |
+| `PORT` | Server port | No | `10000` |
 
-### Authentication
+### Switching LLM Providers
 
-This application uses **managed identity authentication** for Azure OpenAI when deployed to Azure, providing enhanced security without the need to manage API keys.
+Simply change the `MODEL_SOURCE` environment variable:
 
-**Authentication Methods**:
-- **Azure Deployment**: Uses system-assigned managed identity with automatic role assignment to "Cognitive Services OpenAI User"
-- **Local Development**: 
-  - Option 1: Use Azure CLI credentials (`az login`) for keyless authentication
-  - Option 2: Set `AZURE_OPENAI_API_KEY` in your local `.env` file for traditional API key authentication
-
-**For Azure OpenAI**:
-- Ensure your Azure OpenAI resource has the `gpt-4.1-mini` model deployed
-- API version `2025-01-01-preview` is recommended for latest features
-- The deployment automatically configures the necessary role assignments
-
-### Switching Between OpenAI Services
-
-To use **OpenAI** instead of Azure OpenAI, modify `src/agent/travel_agent.py`:
-
-```python
-# Change this line:
-chat_service = get_chat_completion_service(ChatServices.AZURE_OPENAI)
-
-# To this:
-chat_service = get_chat_completion_service(ChatServices.OPENAI)
-```
-
-## API Endpoints
-
-### Web Interface
-- `GET /` - Main chat interface
-- `GET /health` - Health check endpoint
-
-### Chat API
-- `POST /chat/message` - Send a message to the agent
-- `POST /chat/stream` - Stream a conversation with the agent
-- `GET /chat/sessions` - Get active chat sessions
-- `DELETE /chat/sessions/{session_id}` - Clear a chat session
-
-### A2A Protocol
-- `GET /a2a/` - Agent discovery and capabilities
-- `POST /a2a/tasks/send` - Send tasks to the agent
-- `POST /a2a/tasks/stream` - Stream tasks with real-time updates
-
-## Project Structure
-
-```
-semantic-kernel-travel-agent/
-├── src/
-│   ├── agent/                  # Semantic Kernel agent implementation
-│   │   ├── travel_agent.py     # Full Semantic Kernel travel agent
-│   │   ├── agent_executor.py   # A2A protocol executor
-│   │   └── a2a_server.py       # A2A server integration
-│   └── api/
-│       └── chat.py             # REST API endpoints
-├── templates/
-│   └── index.html              # Modern web interface
-├── static/
-│   ├── css/style.css           # Modern CSS styling
-│   └── js/chat.js              # Interactive chat functionality
-├── infra/                      # Azure infrastructure (Bicep)
-├── main.py                     # FastAPI application entry point
-├── azure.yaml                  # Azure Developer CLI configuration
-├── pyproject.toml              # Python project configuration
-└── .env                        # Environment configuration
-```
-
-## Development
-
-### Running the Application Locally
 ```bash
-# Activate virtual environment
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+# Use Google Gemini
+export MODEL_SOURCE=google
+export GOOGLE_API_KEY=your_key
 
-# Start the server with hot reload
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
+# Use Cohere
+export MODEL_SOURCE=cohere
+export COHERE_API_KEY=your_key
+
+# Use Azure OpenAI
+export MODEL_SOURCE=azure_openai
+export AZURE_OPENAI_ENDPOINT=https://...
+export AZURE_OPENAI_DEPLOYMENT_NAME=gpt-4o
 ```
 
-### Testing the Agent
-Try these example queries in the web interface:
+No code changes required!
 
-1. **Currency Conversion**: "What's the current USD to EUR exchange rate?"
-2. **Trip Planning**: "Plan a 3-day budget trip to Tokyo with $200/day"
-3. **Multi-agent Query**: "I have 500 USD budget for Seoul - convert to KRW and suggest activities"
-4. **Restaurant Recommendations**: "Find affordable restaurants in Paris near the Eiffel Tower"
+## 🛠️ Development
 
-## A2A Protocol Integration
+### Running Tests
 
-This application fully implements Google's Agent-to-Agent protocol:
-
-- **Agent Discovery**: Publishes structured Agent Cards describing capabilities
-- **Task Coordination**: Supports complex multi-agent workflows
-- **Streaming**: Real-time streaming of responses and intermediate results
-- **Session Management**: Maintains context across multi-turn conversations
-
-### Agent Card Example
-
-```json
-{
-  "name": "SK Travel Agent",
-  "description": "Semantic Kernel-based travel agent...",
-  "capabilities": {
-    "streaming": true
-  },
-  "skills": [
-    {
-      "id": "trip_planning_sk",
-      "name": "Semantic Kernel Trip Planning",
-      "description": "Handles comprehensive trip planning...",
-      "tags": ["trip", "planning", "travel", "currency"]
-    }
-  ]
-}
+```bash
+pytest tests/ -v
 ```
 
-## Contributing
+### Code Formatting
 
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests for new functionality
-5. Submit a pull request
+```bash
+ruff format .
+ruff check . --fix
+```
 
-## License
+### Local Development with Hot Reload
+
+```bash
+uvicorn src.__main__:main --reload
+```
+
+## 📚 Documentation
+
+- [A2A Protocol](https://a2a-protocol.org/)
+- [LangGraph Documentation](https://langchain-ai.github.io/langgraph/)
+- [Official A2A Samples](https://github.com/a2aproject/a2a-samples)
+- [Frankfurter API](https://www.frankfurter.app/docs/)
+
+## 🤝 Contributing
+
+Contributions are welcome! Please feel free to submit a Pull Request.
+
+## 📄 License
 
 This project is licensed under the MIT License - see the LICENSE file for details.
 
-## Support
+## 🙏 Acknowledgments
 
-For questions and support:
-- Create an issue in the repository
-- Check the [Semantic Kernel documentation](https://learn.microsoft.com/en-us/semantic-kernel/)
-- Review the [A2A protocol specification](https://google.github.io/A2A/)
+- Built following [official A2A SDK patterns](https://github.com/a2aproject/a2a-samples/tree/main/samples/python/agents/langgraph)
+- Refactored from [Azure-Samples/app-service-a2a-travel-agent](https://github.com/Azure-Samples/app-service-a2a-travel-agent)
+- Uses [LangGraph](https://langchain-ai.github.io/langgraph/) for agent orchestration
+- Powered by [A2A Protocol](https://a2a-protocol.org/) for agent communication
+
+## 🐛 Troubleshooting
+
+### Common Issues
+
+**Import errors after installation**:
+```bash
+pip install --upgrade pip
+pip install -r requirements.txt --force-reinstall
+```
+
+**Port already in use**:
+```bash
+python -m src --port 8080
+```
+
+**Azure managed identity not working**:
+- Ensure the App Service has a system-assigned managed identity enabled
+- Verify the identity has "Cognitive Services OpenAI User" role on the Azure OpenAI resource
+
+## 📞 Support
+
+For issues and questions:
+- Open an issue on [GitHub](https://github.com/sreeshnair84/langgraph-travel-agent/issues)
+- Check the [walkthrough documentation](docs/walkthrough.md)
 
 ---
 
-**Built with ❤️ using Semantic Kernel, FastAPI, and Azure**
+**Made with ❤️ using LangGraph and A2A Protocol**
